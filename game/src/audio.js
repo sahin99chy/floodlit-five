@@ -108,6 +108,10 @@ export function createAudio() {
       noise(1.6, 1100, 0.5);
       noise(1.2, 2400, 0.25);
     },
+    save() {
+      tone(880, 0.09, 'triangle', 0.3, 660);
+      tone(660, 0.12, 'triangle', 0.25, 520);
+    },
     click() {
       tone(660, 0.05, 'triangle', 0.18, 520);
     },
