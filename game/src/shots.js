@@ -8,7 +8,7 @@
 import { GOAL, PITCH, STEP } from './config.js';
 import { kickBall } from './ball.js';
 import { celebrate, stepCrowd } from './crowd.js';
-import { EVENT_FULLTIME, EVENT_GOAL, SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, startMatch, stepMatch } from './match.js';
+import { EVENT_FULLTIME, EVENT_GOAL, SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, resultText, setCommentary, startMatch, stepMatch } from './match.js';
 
 const SAMPLE = STEP;
 
@@ -29,25 +29,16 @@ function createAutopilot(match) {
   }
 
   return {
+    // Pure: answering which way to run must never start a shot. The hold
+    // starts in tick() alone, or a frame that also asks the direction (the
+    // pass-target marker does) would re-arm the shot on its release step
+    // and turn every shot into a pass.
     direction() {
       const c = match.controlled;
       if (!c) return { x: 0, y: 0 };
       const goalX = PITCH.x + PITCH.width;
       const goalY = PITCH.y + PITCH.height / 2;
-      if (c.hasBall) {
-        const dist = Math.hypot(goalX - c.x, goalY - c.y);
-        if (dist < 300) {
-          if (!held) {
-            held = true;
-            pressEdge = true;
-            holdTime = 0;
-          }
-          // Keep edging toward goal while the shot charges; standing still
-          // is an invitation to be tackled before the release.
-          return toward(goalX, goalY);
-        }
-        return toward(goalX, goalY);
-      }
+      if (c.hasBall) return toward(goalX, goalY);
       return toward(match.ball.x, match.ball.y);
     },
     sprinting() {
@@ -74,11 +65,22 @@ function createAutopilot(match) {
     takeActions() {
       return 0;
     },
-    /** Advance the hold; release the shot once it is charged. */
+    /** Advance the hold; release the shot once it is charged. Also the one
+        place a hold starts: in range with the ball, start charging. */
     tick(dt) {
+      const c = match.controlled;
+      if (c && c.hasBall && !held) {
+        const goalX = PITCH.x + PITCH.width;
+        const goalY = PITCH.y + PITCH.height / 2;
+        if (Math.hypot(goalX - c.x, goalY - c.y) < 380) {
+          held = true;
+          pressEdge = true;
+          holdTime = 0;
+        }
+      }
       if (held) {
         holdTime += dt;
-        if (holdTime > 0.32) {
+        if (holdTime > 0.28) {
           held = false;
           releaseEdge = true;
         }
@@ -146,6 +148,7 @@ export function stageShot(name, match, crowd) {
     match.ball.vx = 0;
     match.ball.vy = 0;
     const aimY = PITCH.y + PITCH.height / 2 + GOAL.mouth * 0.3;
+    match.lastShooter = shooter;
     kickBall(match.ball, PITCH.x + PITCH.width + 40 - match.ball.x, aimY - match.ball.y, 880, 120, 'home');
     let scored = false;
     for (let i = 0; i < 4 / SAMPLE && !scored; i += 1) {
@@ -157,10 +160,14 @@ export function stageShot(name, match, crowd) {
   }
 
   if (name === 'fulltime') {
-    // A whole match, fast-forwarded with the autopilot at the wheel.
-    for (let i = 0; i < 130 / SAMPLE; i += 1) {
+    // A whole match, fast-forwarded with the autopilot at the wheel. The cap
+    // is generous: every goal freezes the clock for the banner and kickoff,
+    // so a high-scoring match needs far more than 120 seconds of steps.
+    for (let i = 0; i < 300 / SAMPLE; i += 1) {
       if (stepWorld(match, crowd, pilot, SAMPLE) === EVENT_FULLTIME) break;
     }
+    setCommentary(match, `FULL TIME — ${resultText(match)}.`);
+    match.commentaryTimer = 99;
     return { screen: SCREEN_OVER, best: match.scoreHome };
   }
 
