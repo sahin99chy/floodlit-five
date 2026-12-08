@@ -7,13 +7,14 @@
 // stages that scene instead of running the loop, paints it twice and sets
 // window.__shotReady for a screenshot.
 
-import { BEST_KEY, PITCH, STEP } from './config.js';
+import { BEST_KEY, DIFFICULTY, PITCH, STEP } from './config.js';
 import { createRandom } from './random.js';
 import { createAudio } from './audio.js';
 import { createCrowd, celebrate, stepCrowd } from './crowd.js';
 import { createMatch, EVENT_FULLTIME, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, startMatch, stepMatch } from './match.js';
 import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
 import { createRenderer } from './render.js';
+import { difficultyBoxes } from './hud.js';
 import { stageShot } from './shots.js';
 
 /** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
@@ -79,7 +80,10 @@ function runGame() {
         audio.cheer();
         const goalX = match.goalScorer === 'home' ? PITCH.x + PITCH.width : PITCH.x;
         celebrate(crowd, goalX, PITCH.y + PITCH.height / 2);
-        announce(match.goalScorer === 'home' ? `Goal for Ember! ${match.scoreHome} - ${match.scoreAway}.` : `Goal for Gold. ${match.scoreHome} - ${match.scoreAway}.`);
+        announce(match.commentary);
+      } else if (event === 'save') {
+        audio.save();
+        announce(match.commentary);
       } else if (event === 'whistle') {
         audio.whistle(match.screen === SCREEN_OVER);
       } else if (event === 'pass') {
@@ -97,7 +101,7 @@ function runGame() {
 
   function startGame() {
     audio.unlock();
-    startMatch(match);
+    startMatch(match, match.difficulty);
     screen = SCREEN_PLAY;
     announce('Playing. Ember versus Gold, two minutes.');
   }
@@ -112,6 +116,28 @@ function runGame() {
   }
 
   function handleActions() {
+    // Difficulty pick on the title screen: keys 1/2/3, or a click on a box.
+    if (screen === SCREEN_TITLE) {
+      const picked = input.takeDifficulty();
+      if (picked) {
+        match.difficulty = picked;
+        match.ai = { ...DIFFICULTY[picked] };
+        audio.click();
+        announce(`${DIFFICULTY[picked].label} difficulty. Press Space to kick off.`);
+      }
+      const click = input.takeClick();
+      if (click) {
+        const point = match.toLogical(click.x, click.y);
+        for (const box of difficultyBoxes()) {
+          if (point.x >= box.x && point.x <= box.x + box.w && point.y >= box.y && point.y <= box.y + box.h) {
+            match.difficulty = box.key;
+            match.ai = { ...DIFFICULTY[box.key] };
+            audio.click();
+            announce(`${DIFFICULTY[box.key].label} difficulty. Press Space to kick off.`);
+          }
+        }
+      }
+    }
     const actions = input.takeActions();
     if (actions & ACTION_MUTE) {
       const muted = audio.toggleMute();
@@ -143,6 +169,7 @@ function runGame() {
     last = now;
     time += dt;
     handleActions();
+    if (match.commentaryTimer > 0) match.commentaryTimer -= dt;
     if (screen === SCREEN_PLAY) {
       accumulator += dt;
       while (accumulator >= STEP && screen === SCREEN_PLAY) {
