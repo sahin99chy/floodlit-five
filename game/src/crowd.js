@@ -32,12 +32,13 @@ export function createCrowd(random) {
       }
     }
   }
-  return { dots, excitement: 0, confetti: [], time: 0 };
+  return { dots, excitement: 0, confetti: [], wave: null, time: 0 };
 }
 
-/** A goal: the stands erupt and confetti rains over the pitch. */
+/** A goal: the stands erupt, a wave rolls across them, confetti rains over the pitch. */
 export function celebrate(crowd, x, y) {
   crowd.excitement = 1;
+  crowd.wave = { x: 0, speed: 950 };
   for (let i = 0; i < 160; i += 1) {
     crowd.confetti.push({
       x: x + (Math.random() - 0.5) * 420,
@@ -55,6 +56,10 @@ export function celebrate(crowd, x, y) {
 export function stepCrowd(crowd, dt) {
   crowd.time += dt;
   crowd.excitement = Math.max(0, crowd.excitement - dt * 0.25);
+  if (crowd.wave) {
+    crowd.wave.x += crowd.wave.speed * dt;
+    if (crowd.wave.x > FIELD.width + 220) crowd.wave = null;
+  }
   for (let i = crowd.confetti.length - 1; i >= 0; i -= 1) {
     const piece = crowd.confetti[i];
     piece.x += piece.vx * dt;
@@ -68,8 +73,15 @@ export function stepCrowd(crowd, dt) {
 export function drawCrowd(ctx, crowd) {
   const bounce = 1 + crowd.excitement * 3.2;
   for (const dot of crowd.dots) {
+    // The wave: a travelling hump of fans leaping as it passes.
+    let waveLift = 0;
+    if (crowd.wave) {
+      const gap = Math.abs(dot.x - crowd.wave.x);
+      if (gap < 70) waveLift = (1 - gap / 70) * 9;
+    }
     const lift = Math.abs(Math.sin(crowd.time * 2.2 + dot.phase)) * 2 * bounce
-      + Math.abs(Math.sin(crowd.time * 5 + dot.phase * 2)) * crowd.excitement * 4;
+      + Math.abs(Math.sin(crowd.time * 5 + dot.phase * 2)) * crowd.excitement * 4
+      + waveLift;
     ctx.fillStyle = dot.colour;
     ctx.globalAlpha = 0.92;
     ctx.beginPath();
