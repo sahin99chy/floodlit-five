@@ -13,6 +13,12 @@ const SHAPE = [
   { role: 'forward', slot: [0.55, 0.68], number: 10 },
 ];
 
+/** Original surnames, one per shirt, in SHAPE order: keeper, defenders, forwards. */
+const NAMES = {
+  home: ['ASH', 'OKAFOR', 'MARLOW', 'DUBE', 'RIVERA'],
+  away: ['KOVAC', 'FERRO', 'LINDQVIST', 'SOLANO', 'VOSS'],
+};
+
 /** The spot a player holds, shifted toward the ball so the shape breathes. */
 export function formationSpot(player, ball, shift) {
   const attack = TEAMS[player.team].attack;
@@ -31,12 +37,14 @@ export function createSquads() {
   const squads = {};
   for (const key of ['home', 'away']) {
     const team = TEAMS[key];
-    squads[key] = SHAPE.map((shape) => {
+    squads[key] = SHAPE.map((shape, index) => {
       const sx = team.attack === 1 ? shape.slot[0] : 1 - shape.slot[0];
       return {
         team: key,
         role: shape.role,
         number: shape.number,
+        name: NAMES[key][index],
+        goals: 0,
         slot: [shape.slot[0], shape.slot[1]],
         x: PITCH.x + sx * PITCH.width,
         y: PITCH.y + shape.slot[1] * PITCH.height,
