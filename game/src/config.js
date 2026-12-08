@@ -41,6 +41,8 @@ export const BALL = {
   shotSpeed: 920,
   shotLift: 150,
   gravity: 640,
+  shotErrorBase: 10,
+  shotErrorDist: 26,
 };
 
 export const PASS = {
@@ -51,11 +53,15 @@ export const PASS = {
 
 export const AI = {
   pressRange: 190,
-  shootRange: 330,
+  shootRange: 380,
   shootAngle: 0.55,
   supportShift: 0.35,
   keeperRush: 130,
   keeperSpeed: 235,
+  keeperTrack: 0.5,
+  keeperDiveRange: 340,
+  keeperDiveSpeed: 380,
+  keeperRushOut: 30,
 };
 
 export const PALETTE = {
@@ -85,6 +91,13 @@ export const PALETTE = {
 
 export const FONT_DISPLAY = '"Arial Black", "Archivo Black", "Segoe UI", sans-serif';
 export const FONT_BODY = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+
+export const DIFFICULTY = {
+  amateur: { label: 'AMATEUR', key: '1', keeperSpeed: 0.72, shootRange: 0.8, pressRange: 0.8, oppSpeed: 0.85, shotError: 1.4 },
+  pro: { label: 'PRO', key: '2', keeperSpeed: 1, shootRange: 1, pressRange: 1, oppSpeed: 1, shotError: 1 },
+  legend: { label: 'LEGEND', key: '3', keeperSpeed: 1.25, shootRange: 1.15, pressRange: 1.15, oppSpeed: 1.06, shotError: 0.8 },
+};
+export const DIFFICULTY_ORDER = ['amateur', 'pro', 'legend'];
 
 /** The two original clubs. Ember attack right, Gold attack left. */
 export const TEAMS = {
