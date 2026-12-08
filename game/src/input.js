@@ -99,6 +99,13 @@ export function createInput(canvas) {
       click = null;
       return value;
     },
+    /** Difficulty picked on the title screen: 'amateur' | 'pro' | 'legend' or null. */
+    takeDifficulty() {
+      if (pressed.has('Digit1')) return 'amateur';
+      if (pressed.has('Digit2')) return 'pro';
+      if (pressed.has('Digit3')) return 'legend';
+      return null;
+    },
     pointer() {
       return pointer;
     },
