@@ -14,6 +14,12 @@ export function createBall() {
     vz: 0,
     spin: 0,
     lastTouch: null,
+    // The pass in flight, if any: who it is meant for, and whose pass it is.
+    // A trap by that player counts the pass completed; any other kick clears it.
+    passTarget: null,
+    passTeam: null,
+    // The fading trail a fast ball leaves, so a shot reads at speed.
+    trail: [],
   };
 }
 
@@ -36,6 +42,8 @@ export function stepBall(ball, dt) {
   if (Math.hypot(ball.vx, ball.vy) < BALL.stopSpeed) {
     ball.vx = 0;
     ball.vy = 0;
+    ball.passTarget = null;
+    ball.passTeam = null;
   }
   // A rising shot: height climbs, gravity pulls it back to the grass.
   if (ball.z > 0 || ball.vz > 0) {
@@ -47,6 +55,13 @@ export function stepBall(ball, dt) {
     }
   }
   ball.spin += Math.hypot(ball.vx, ball.vy) * dt * 0.02;
+  // A fast ball leaves a fading trail; a slow one sheds it.
+  if (Math.hypot(ball.vx, ball.vy) > 420) {
+    ball.trail.unshift({ x: ball.x, y: ball.y });
+    if (ball.trail.length > 9) ball.trail.pop();
+  } else if (ball.trail.length) {
+    ball.trail.pop();
+  }
 
   const r = BALL.radius;
   const left = PITCH.x + r;
@@ -68,7 +83,8 @@ export function stepBall(ball, dt) {
   return null;
 }
 
-/** Kick the ball in a direction at a speed, optionally with lift. */
+/** Kick the ball in a direction at a speed, optionally with lift. A kick is
+    never a pass unless passTo says so afterwards, so it clears the tag. */
 export function kickBall(ball, dx, dy, speed, lift, team) {
   const length = Math.hypot(dx, dy) || 1;
   const capped = Math.min(speed, BALL.maxSpeed);
@@ -76,6 +92,8 @@ export function kickBall(ball, dx, dy, speed, lift, team) {
   ball.vy = (dy / length) * capped;
   ball.vz = lift || 0;
   ball.lastTouch = team;
+  ball.passTarget = null;
+  ball.passTeam = null;
 }
 
 /** Place the ball dead still for a kickoff. */
